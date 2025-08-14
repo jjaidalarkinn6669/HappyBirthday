@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Happy Birthday Mich!</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #f0f8ff;
+      font-family: "Comic Sans MS", cursive, sans-serif;
+    }
+    button {
+      font-size: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      display: block;
+      margin: 10px auto;
+      transition: opacity 1s;
+    }
+    #startMusicBtn { 
+      background-color: black; 
+      color: white; 
+    }
+    #startMusicBtn:hover { background-color: #333333; }
+    #switchCanvasBtn { background-color: #ff0000; color: white; opacity: 0; visibility: hidden; }
+    #switchCanvasBtn.show { opacity: 1; visibility: visible; }
+    #nextBtn { background-color: black; color: white; opacity: 0; visibility: hidden; }
+    #nextBtn.show { opacity: 1; visibility: visible; }
+    #topRightBtn { position: absolute; top: 20px; right: 20px; display: none; }
+    #btnContainer { position: absolute; top: 50%; left: 50%; transform: translateX(-50%); z-index: 10; text-align: center; }
+    #nextBtnContainer { position: absolute; bottom: 20px; right: 20px; display: block; }
+    #playFourthCanvasBtn {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      padding: 15px 30px;
+      border-radius: 30px;
+      border: none;
+      color: white;
+      background: linear-gradient(90deg, red, orange, yellow, green, cyan, blue, violet);
+      opacity: 1;
+      transition: opacity 1s;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="btnContainer">
+    <button id="startMusicBtn">Beep</button>
+    <button id="switchCanvasBtn">Click Me</button>
+  </div>
+  <div id="nextBtnContainer">
+    <button id="nextBtn">Next</button>
+  </div>
+  <button id="topRightBtn">Click Here</button>
+  <button id="playFourthCanvasBtn">▶ Play Music</button>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script>
+
+  <script>
+    let confettiArray = [], heartsArray = [], stars = [];
+    let isSecondCanvas = false, isThirdCanvas = false, isFourthCanvas = false;
+    let secondCanvasAlpha = 0;
+    let thirdTextAlpha = 0, secondLineAlpha = 0, thirdTextStartTime = 0;
+    let topRightBtn, topRightColorChangeInterval;
+
+    let img, img1, img2, img3, img4;
+    let song, secondCanvasSong;
+    let fourthCanvasSong, fft, particles = [], rotationAngle = 0, isPlayingFourth = false, fadeOutBtn = false, btnAlpha = 1;
+
+    let sideHearts = [];
+
+    function preload() {
+      img = loadImage('michjaida.jpg');
+      img1 = loadImage('michcrown.jpg');
+      img2 = loadImage('michyankee.JPG');
+      img3 = loadImage('us.JPG');
+      img4 = loadImage('michdown.JPG');
+      song = loadSound('GO!.m4a'); 
+      secondCanvasSong = loadSound('ChopinClip.mp3'); 
+      fourthCanvasSong = loadSound('GO!.m4a');
+    }
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      angleMode(DEGREES);
+
+      for (let i = 0; i < 300; i++) confettiArray.push(new Confetti());
+      for (let i = 0; i < 150; i++) heartsArray.push(new Heart());
+
+      song.setVolume(0.5);
+      secondCanvasSong.setVolume(0.5);
+      fourthCanvasSong.setVolume(0.5);
+
+      fft = new p5.FFT();
+
+      const startBtn = document.getElementById('startMusicBtn');
+      const switchBtn = document.getElementById('switchCanvasBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      topRightBtn = document.getElementById('topRightBtn');
+      const playFourthBtn = document.getElementById('playFourthCanvasBtn');
+
+      startBtn.addEventListener('click', () => {
+        if (getAudioContext().state !== 'running') getAudioContext().resume();
+        if (!song.isPlaying()) song.loop();
+        setTimeout(() => { switchBtn.classList.add('show'); }, 5000);
+      });
+
+      switchBtn.addEventListener('click', () => {
+        isSecondCanvas = true;
+        document.getElementById('btnContainer').style.display = 'none';
+        if (song.isPlaying()) song.stop();
+        if (getAudioContext().state !== 'running') getAudioContext().resume();
+        if (!secondCanvasSong.isPlaying()) secondCanvasSong.loop();
+        secondCanvasAlpha = 0;
+        setTimeout(() => { nextBtn.classList.add('show'); }, 6000);
+      });
+
+      nextBtn.addEventListener('click', () => {
+        isThirdCanvas = true;
+        nextBtn.classList.remove('show');
+        if (secondCanvasSong.isPlaying()) secondCanvasSong.stop();
+        setTimeout(() => {
+          topRightBtn.style.display = 'block';
+          topRightColorChangeInterval = setInterval(() => {
+            topRightBtn.style.backgroundColor = `rgb(${random(0,255)},${random(0,255)},${random(0,255)})`;
+          }, 1000);
+        }, 4000);
+      });
+
+      topRightBtn.addEventListener('click', () => {
+        isFourthCanvas = true;
+        isThirdCanvas = false;
+        topRightBtn.style.display = 'none';
+        clearInterval(topRightColorChangeInterval);
+        playFourthBtn.style.display = 'block';
+      });
+
+      playFourthBtn.addEventListener('click', () => {
+        if (getAudioContext().state !== 'running') getAudioContext().resume();
+        if (!isPlayingFourth) {
+          fourthCanvasSong.loop();
+          isPlayingFourth = true;
+          playFourthBtn.innerText = '⏸ Pause Music';
+        } else {
+          fourthCanvasSong.pause();
+          isPlayingFourth = false;
+          playFourthBtn.innerText = '▶ Play Music';
+        }
+      });
+
+      const textY = height * 0.45;
+      sideHearts.push(new SideHeart(width*0.1, textY));
+      sideHearts.push(new SideHeart(width*0.9, textY));
+
+      // Stars for fourth canvas
+      for (let i = 0; i < 200; i++) {
+        stars.push({
+          x: random(width),
+          y: random(height),
+          baseSize: random(1, 3),
+          size: random(1, 3),
+          twinkleSpeed: random(0.01, 0.05),
+          twinkleDir: 1
+        });
+      }
+    }
+
+    function draw() {
+      if (isFourthCanvas) drawFourthCanvas();
+      else if (isThirdCanvas) drawThirdCanvas();
+      else if (isSecondCanvas) drawSecondCanvas();
+      else drawFirstCanvas();
+    }
+
+    // --- First Canvas ---
+    function drawFirstCanvas() {
+      background('#f0f8ff');
+      for (let c of confettiArray) c.confettiDisplay();
+      const centerX = width/2, heartY = height*0.25, textY = height*0.45;
+      const spacing=300, topSize=140, bottomSize=160, topY=heartY+20, bottomY=textY+250;
+
+      // Main red heart
+      push();
+      translate(centerX, heartY);
+      scale(1.4,1);
+      let heartScale=1+0.08*sin(frameCount*0.1);
+      scale(heartScale);
+      fill('#ff0000'); noStroke();
+      beginShape();
+      vertex(0,-15);
+      bezierVertex(15,-40,40,0,0,40);
+      bezierVertex(-40,0,-15,-40,0,-15);
+      endShape(CLOSE);
+      pop();
+
+      for(let h of sideHearts){ h.update(); h.display(); }
+
+      push(); translate(centerX-spacing, topY); rotate(frameCount*0.002);
+      scale(1 + 0.04*sin(frameCount*0.02)); imageMode(CENTER);
+      if(img1) image(img1,0,0,topSize,topSize); pop();
+
+      push(); translate(centerX+spacing, topY); rotate(-frameCount*0.002);
+      scale(1 + 0.04*sin(frameCount*0.025)); imageMode(CENTER);
+      if(img2) image(img2,0,0,topSize,topSize); pop();
+
+      textAlign(CENTER,CENTER); textSize(60); fill('#ff69b4'); textFont('Comic Sans MS');
+      text('Happy Birthday Mich!', centerX, textY);
+
+      push(); translate(centerX-spacing,bottomY); rotate(frameCount*0.003);
+      scale(1+0.04*sin(frameCount*0.03)); imageMode(CENTER);
+      if(img3) image(img3,0,0,bottomSize,bottomSize); pop();
+
+      push(); translate(centerX+spacing,bottomY); rotate(-frameCount*0.003);
+      scale(1+0.04*sin(frameCount*0.035)); imageMode(CENTER);
+      if(img4) image(img4,0,0,bottomSize,bottomSize); pop();
+    }
+
+    // --- Second Canvas ---
+    function drawSecondCanvas(){
+      background('#f0f8ff');
+      if(secondCanvasAlpha<255) secondCanvasAlpha+=2;
+      push(); tint(255,secondCanvasAlpha);
+      for(let h of heartsArray){ h.update(); h.display(); }
+
+      const message = `Dear Michelle,
+
+It is with the utmost pleasure and joy that I wish you a happy 23rd birthday!
+
+Meeting you has been one of the greatest blessings, and experiencing the world with you by my side has been an absolute blast. I am oh so grateful to have you in my life not just as my girlfriend, but also as the utter delight that you are outside of our relationship. Thank you for simply being you (sweet, gracious, lit, vibrant, brilliant, handy, baller, hot, etc).
+
+I can’t wait for what’s in store for your twenty third year on Earth!
+
+Happiest of birthdays to you cutie!
+Jaida`;
+
+      const textBoxWidth=width*0.5, textX=(width-textBoxWidth)/2;
+      let y=height*0.1; const lineHeight=28;
+      textSize(24); textAlign(CENTER,TOP); fill('#000000'); textFont('Comic Sans MS');
+      let lines=message.split('\n');
+      for(let line of lines){
+        let words=line.split(' '); let currentLine='';
+        for(let word of words){
+          let testLine=currentLine+word+' ';
+          if(textWidth(testLine)>textBoxWidth && currentLine!==''){ text(currentLine,textX+textBoxWidth/2,y); currentLine=word+' '; y+=lineHeight; }
+          else currentLine=testLine;
+        }
+        text(currentLine,textX+textBoxWidth/2,y); y+=lineHeight*1.5;
+      }
+
+      let pulseScale=1+0.04*sin(frameCount*0.05);
+      imageMode(CENTER); const imgWidth=160,imgHeight=160;
+      const horizontalPadding=(width-textBoxWidth)/2-imgWidth/2-20;
+      if(img){
+        let leftX=horizontalPadding,imgY=height*0.55; push(); translate(leftX,imgY); scale(pulseScale); image(img,0,0,imgWidth,imgHeight); pop();
+        let rightX=width-horizontalPadding; push(); translate(rightX,imgY); scale(-pulseScale,pulseScale); image(img,0,0,imgWidth,imgHeight); pop();
+      }
+      pop();
+    }
+
+    // --- Third Canvas ---
+    function drawThirdCanvas(){
+      background('#E0C6F0'); textFont('Comic Sans MS'); textAlign(CENTER,CENTER);
+      fill('#ff69b4'); textSize(50);
+      text(`  .✧･ﾟ: ✧･ﾟ: ✧･ﾟ: ✧･ﾟ: ✧･ﾟ✧.  
+ ♡　　　 ✩ ✧ ✩　　　 ♡
+ ♡      ･*･ ∧_∧ ⊹ ∧_∧･*･  ♡   
+ ♡  '.  (｡･ω･)(･ω･｡)  '   ♡
+ ♡        '･|  つ♡と  |･'     ♡   
+ ♡            ﾟ'･｡°｡･ﾟ'         ♡`, width/2, height/2-50);
+
+      if(thirdTextStartTime===0) thirdTextStartTime=millis();
+      if(millis()-thirdTextStartTime>1000 && thirdTextAlpha<255){ thirdTextAlpha+=5; if(thirdTextAlpha>255) thirdTextAlpha=255; }
+      fill(0,thirdTextAlpha); textSize(32);
+      text("I made a lil sing song for you <3", width/2, height/2+250);
+
+      if(millis()-thirdTextStartTime>3500 && secondLineAlpha<255){ secondLineAlpha+=5; if(secondLineAlpha>255) secondLineAlpha=255; }
+      fill(0,secondLineAlpha); textSize(28);
+      text("it's corny I hope you enjoyyy :P", width/2, height/2+300);
+    }
+
+    // --- Fourth Canvas ---
+    function drawFourthCanvas(){
+      background(0); // black background
+
+      // twinkling stars
+      noStroke(); fill(255);
+      for(let s of stars){
+        ellipse(s.x,s.y,s.size);
+        s.size += s.twinkleSpeed * s.twinkleDir;
+        if(s.size > s.baseSize*1.5 || s.size < s.baseSize*0.5) s.twinkleDir*=-1;
+      }
+
+      if(isPlayingFourth){
+        let spectrum = fft.analyze();
+        let bass = fft.getEnergy("bass");
+        let mid = fft.getEnergy("mid");
+        let treble = fft.getEnergy("treble");
+
+        push();
+        translate(width/2,height/2);
+        rotationAngle += map(bass,0,255,0.2,2);
+        rotate(rotationAngle);
+
+        fill(30); ellipse(0,0,400,400);
+
+        for(let r=160;r>60;r-=10){
+          let hue = map(r,60,160,0,360)+frameCount;
+          fill(colorFromFreq(hue,bass,mid,treble));
+          ellipse(0,0,r*2,r*2);
+        }
+
+        fill(colorFromFreq(frameCount%360,bass,mid,treble));
+        ellipse(0,0,120,120);
+
+        fill(0); ellipse(0,0,15,15);
+        pop();
+      }
+    }
+
+    function colorFromFreq(hue,bass,mid,treble){
+      colorMode(HSB,360,255,255,255);
+      let saturation = map(mid,0,255,150,255);
+      let brightness = map(treble,0,255,150,255);
+      return color(hue%360,saturation,brightness);
+    }
+
+    // --- Classes ---
+    class Confetti{ constructor(){ this.x=random(width); this.y=random(-height,0); this.size=random(5,15); this.speed=random(2,5); this.color=color(random(255),random(255),random(255)); } confettiDisplay(){ fill(this.color); noStroke(); ellipse(this.x,this.y,this.size); this.y+=this.speed; if(this.y>height){this.y=random(-10,0); this.x=random(width);} } }
+    class Heart{ constructor(){ this.x=random(width); this.y=random(-height,0); this.size=random(25,50); this.speed=random(2.5,4.0); this.angle=random(TWO_PI); this.baseColor=color(random(220,255), random(50,120), random(180,255)); } update(){ this.y+=this.speed; if(this.y>height){ this.y=random(-height,0); this.x=random(width);} } display(){ push(); translate(this.x,this.y); scale(1+0.05*sin(frameCount*0.05+this.angle)); let c=this.baseColor.levels; fill(c[0],c[1],c[2]); noStroke(); beginShape(); vertex(0,-this.size/2); bezierVertex(this.size/2,-this.size,this.size,0,0,this.size); bezierVertex(-this.size,0,-this.size/2,-this.size,0,-this.size/2); endShape(CLOSE); pop(); } }
+    class SideHeart{ constructor(x,y){ this.x=x; this.y=y; this.size=50; this.color=this.randomColor(); this.lastChange=millis(); this.sparkles=[]; for(let i=0;i<5;i++){ this.sparkles.push({ angle: random(TWO_PI), radius: random(20,40), speed: random(0.01,0.03), size: random(3,6) }); } } randomColor(){ const colors=[ color(255,165,0), color(255,255,0), color(0,255,0), color(0,0,255), color(75,0,130), color(238,130,238) ]; return random(colors); } update(){ if(millis()-this.lastChange>500){ this.color=this.randomColor(); this.lastChange=millis(); } for(let s of this.sparkles){ s.angle+=s.speed; } } display(){ push(); translate(this.x,this.y); scale(1+0.05*sin(frameCount*0.05)); fill(this.color); noStroke(); beginShape(); vertex(0,-this.size/2); bezierVertex(this.size/2,-this.size,this.size,0,0,this.size); bezierVertex(-this.size,0,-this.size/2,-this.size,0,-this.size/2); endShape(CLOSE); for(let s of this.sparkles){ ellipse(s.radius*cos(s.angle),s.radius*sin(s.angle),s.size); } pop(); } }
+    
+    function windowResized(){ resizeCanvas(windowWidth, windowHeight); }
+  </script>
+</body>
+</html>
